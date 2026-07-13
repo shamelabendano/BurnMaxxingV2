@@ -174,7 +174,7 @@ def start_workout():
     db.session.add(session)
     db.session.commit()
     
-    # Add default seed logs ONLY if chosen template matches built-in templates
+    # Add default seed logs
     if template in TEMPLATES:
         default_logs = []
         for idx, item in enumerate(TEMPLATES[template]):
@@ -189,6 +189,24 @@ def start_workout():
             ))
         db.session.add_all(default_logs)
         db.session.commit()
+    else:
+        # Check if the user has a previous completed session of this custom routine template
+        last_session = WorkoutSession.query.filter_by(user_id=user_id, title=template, is_completed=True)\
+                                     .order_by(WorkoutSession.date.desc()).first()
+        if last_session:
+            default_logs = []
+            for idx, item in enumerate(last_session.logs):
+                default_logs.append(WorkoutLog(
+                    session_id=session.id,
+                    weight=item.weight,
+                    unit=item.unit,
+                    exercise_name=item.exercise_name,
+                    grip_style=item.grip_style,
+                    is_completed=False,  # Reset completion check for new session
+                    order_index=item.order_index if item.order_index is not None else idx
+                ))
+            db.session.add_all(default_logs)
+            db.session.commit()
 
     return jsonify(session.to_dict()), 201
 
