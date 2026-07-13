@@ -17,6 +17,12 @@ db_url = os.environ.get(
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
+# Remove pgbouncer query parameter which psycopg2 does not support
+if "?pgbouncer=true" in db_url:
+    db_url = db_url.replace("?pgbouncer=true", "")
+elif "&pgbouncer=true" in db_url:
+    db_url = db_url.replace("&pgbouncer=true", "")
+
 # Safely print the DB url with password hidden to find parsing errors
 try:
     if "@" in db_url and ":" in db_url:
