@@ -5,6 +5,16 @@ import db_setup
 import os
 import time
 
+# Try to load .env file manually if it exists
+env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+if os.path.exists(env_path):
+    with open(env_path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                key, val = line.split('=', 1)
+                os.environ[key.strip()] = val.strip()
+
 app = Flask(__name__)
 CORS(app)
 
