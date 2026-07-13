@@ -3,7 +3,7 @@ import plusUltraLogo from './assets/plus_ultra_logo.svg';
 import chestIcon from './assets/chest_icon.svg';
 
 // Backend API Base URL
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'https://burnmaxxingv2.onrender.com/api';
 
 function App() {
   const [screen, setScreen] = useState('register'); // 'register', 'login', 'select_template', 'home', 'profile'
