@@ -337,6 +337,28 @@ function App() {
     }
   };
 
+  const handleFinishWorkout = async () => {
+    if (!confirm("Are you finished with this workout? This will save your session logs to history.")) return;
+    try {
+      const res = await fetch(`${API_BASE}/workout/session/${session.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          is_completed: true,
+          duration: formatTimer(timerSeconds)
+        })
+      });
+      if (res.ok) {
+        setSession(null);
+        setLogs([]);
+        setTimerSeconds(0);
+        setScreen('select_template');
+      }
+    } catch (err) {
+      console.error("Error finishing workout session:", err);
+    }
+  };
+
   // Increment Gym Day Number on Click (CRUD Update)
   const handleIncrementGymDay = async () => {
     if (!session) return;
@@ -773,8 +795,16 @@ function App() {
                         Keep it short,<br />Keep it intense.
                       </div>
                       
-                      <button className="add-exercise-btn" onClick={openAddModal}>
+                       <button className="add-exercise-btn" onClick={openAddModal}>
                         ➕ Add New Lift (CRUD Create)
+                      </button>
+
+                      <button 
+                        className="auth-btn" 
+                        onClick={handleFinishWorkout}
+                        style={{ backgroundColor: 'var(--green-check)', color: 'white', margin: '4px 0 0 0', padding: '14px', borderRadius: '12px', fontSize: '15px', fontWeight: '800' }}
+                      >
+                        🏆 Finish Workout
                       </button>
 
                       <button 
