@@ -17,6 +17,19 @@ db_url = os.environ.get(
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
+# Safely print the DB url with password hidden to find parsing errors
+try:
+    if "@" in db_url and ":" in db_url:
+        parts = db_url.split("@")
+        prefix = parts[0]
+        # Split username and password
+        last_colon = prefix.rfind(":")
+        if last_colon != -1:
+            masked_url = prefix[:last_colon] + ":******@" + parts[1]
+            print(f"DEBUG DB URL: {masked_url}", flush=True)
+except Exception as e:
+    print(f"DEBUG DB URL (failed to mask): {db_url[:15]}...", flush=True)
+
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
