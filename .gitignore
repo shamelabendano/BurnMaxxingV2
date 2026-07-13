@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Node modules
+node_modules/
+
+# Local database binaries and data
+db/data/
+db/pgsql/
+db/postgresql.zip
+db/pg.log
+
+# System files
+.DS_Store
+Thumbs.db
