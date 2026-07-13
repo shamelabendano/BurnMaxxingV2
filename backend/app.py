@@ -162,10 +162,11 @@ def start_workout():
     if not user_id:
         return jsonify({"error": "user_id is required"}), 400
 
-    # Check if active session already exists
-    session = WorkoutSession.query.filter_by(user_id=user_id, is_completed=False).first()
-    if session:
-        return jsonify(session.to_dict()), 200
+    # Automatically clear any existing active sessions so they don't block starting the new workout
+    active_sessions = WorkoutSession.query.filter_by(user_id=user_id, is_completed=False).all()
+    for s in active_sessions:
+        db.session.delete(s)
+    db.session.commit()
 
     # Auto-calculate gym day number based on how many sessions the user has started
     gym_day_num = WorkoutSession.query.filter_by(user_id=user_id).count() + 1
