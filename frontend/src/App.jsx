@@ -3,11 +3,23 @@ import plusUltraLogo from './assets/plus_ultra_logo.svg';
 import chestIcon from './assets/chest_icon.svg';
 
 // Backend API Base URL
-const API_BASE = 'https://burnmaxxingv2.onrender.com/api';
+const API_BASE = 'https://burnaxxing-backend.vercel.app/api';
 
 function App() {
   const [screen, setScreen] = useState('register'); // 'register', 'login', 'select_template', 'home', 'profile'
   const [currentUser, setCurrentUser] = useState(null);
+  const [networkError, setNetworkError] = useState(false);
+
+  const apiFetch = async (url, options = {}) => {
+    try {
+      const res = await fetch(url, options);
+      setNetworkError(false);
+      return res;
+    } catch (err) {
+      setNetworkError(true);
+      throw err;
+    }
+  };
   
   // Registration Form
   const [regName, setRegName] = useState('');
@@ -88,7 +100,7 @@ function App() {
 
   const fetchActiveSession = async () => {
     try {
-      const res = await fetch(`${API_BASE}/workout/active?user_id=${currentUser.id}`);
+      const res = await apiFetch(`${API_BASE}/workout/active?user_id=${currentUser.id}`);
       if (res.ok) {
         const data = await res.json();
         if (data.active === false) {
@@ -115,7 +127,7 @@ function App() {
 
   const fetchUserRoutines = async () => {
     try {
-      const res = await fetch(`${API_BASE}/workout/routines?user_id=${currentUser.id}`);
+      const res = await apiFetch(`${API_BASE}/workout/routines?user_id=${currentUser.id}`);
       if (res.ok) {
         const data = await res.json();
         setUserRoutines(data);
@@ -130,7 +142,7 @@ function App() {
     if (!title) return;
 
     try {
-      const res = await fetch(`${API_BASE}/workout/start`, {
+      const res = await apiFetch(`${API_BASE}/workout/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: currentUser.id, template: title }),
@@ -159,7 +171,7 @@ function App() {
     e.preventDefault();
     setRegError('');
     try {
-      const res = await fetch(`${API_BASE}/register`, {
+      const res = await apiFetch(`${API_BASE}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: regName, email: regEmail, password: regPassword }),
@@ -181,7 +193,7 @@ function App() {
     e.preventDefault();
     setLoginError('');
     try {
-      const res = await fetch(`${API_BASE}/login`, {
+      const res = await apiFetch(`${API_BASE}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
@@ -191,7 +203,7 @@ function App() {
         setCurrentUser(data.user);
         localStorage.setItem('gym_user', JSON.stringify(data.user));
         
-        const activeRes = await fetch(`${API_BASE}/workout/active?user_id=${data.user.id}`);
+        const activeRes = await apiFetch(`${API_BASE}/workout/active?user_id=${data.user.id}`);
         if (activeRes.ok) {
           const sessionData = await activeRes.json();
           if (sessionData.active === false) {
@@ -223,18 +235,30 @@ function App() {
 
   // CRUD Actions
   const toggleCompleteLog = async (log) => {
+    // 1. Optimistic Update: toggle locally immediately
+    const originalLogs = [...logs];
+    const targetStatus = !log.is_completed;
+    
+    setLogs(logs.map(l => l.id === log.id ? { ...l, is_completed: targetStatus } : l));
+
     try {
-      const res = await fetch(`${API_BASE}/workout/logs/${log.id}`, {
+      const res = await apiFetch(`${API_BASE}/workout/logs/${log.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_completed: !log.is_completed }),
+        body: JSON.stringify({ is_completed: targetStatus }),
       });
       if (res.ok) {
         const updated = await res.json();
-        setLogs(logs.map(l => l.id === log.id ? updated : l));
+        // Sync with any extra backend changes (like order_index or updated timestamps if any)
+        setLogs(prev => prev.map(l => l.id === log.id ? updated : l));
+      } else {
+        // Rollback
+        setLogs(originalLogs);
       }
     } catch (err) {
       console.error("Error updating status:", err);
+      // Rollback
+      setLogs(originalLogs);
     }
   };
 
@@ -263,7 +287,7 @@ function App() {
 
     try {
       if (modalMode === 'add') {
-        const res = await fetch(`${API_BASE}/workout/logs`, {
+        const res = await apiFetch(`${API_BASE}/workout/logs`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -281,7 +305,7 @@ function App() {
           setFocusedLogId(newLog.id);
         }
       } else {
-        const res = await fetch(`${API_BASE}/workout/logs/${selectedLog.id}`, {
+        const res = await apiFetch(`${API_BASE}/workout/logs/${selectedLog.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -305,7 +329,7 @@ function App() {
   const handleDeleteLog = async (logId) => {
     if (!confirm("Delete this lift?")) return;
     try {
-      const res = await fetch(`${API_BASE}/workout/logs/${logId}`, {
+      const res = await apiFetch(`${API_BASE}/workout/logs/${logId}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -322,7 +346,7 @@ function App() {
   const handleResetSession = async () => {
     if (!confirm("Reset and choose a different workout template?")) return;
     try {
-      const res = await fetch(`${API_BASE}/workout/reset`, {
+      const res = await apiFetch(`${API_BASE}/workout/reset`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: currentUser.id })
@@ -340,7 +364,7 @@ function App() {
   const handleFinishWorkout = async () => {
     if (!confirm("Are you finished with this workout? This will save your session logs to history.")) return;
     try {
-      const res = await fetch(`${API_BASE}/workout/session/${session.id}`, {
+      const res = await apiFetch(`${API_BASE}/workout/session/${session.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -362,9 +386,14 @@ function App() {
   // Increment Gym Day Number on Click (CRUD Update)
   const handleIncrementGymDay = async () => {
     if (!session) return;
+    const originalSession = { ...session };
     const nextDay = (session.gym_day_num || 0) + 1;
+    
+    // Optimistic Update
+    setSession({ ...session, gym_day_num: nextDay });
+
     try {
-      const res = await fetch(`${API_BASE}/workout/session/${session.id}`, {
+      const res = await apiFetch(`${API_BASE}/workout/session/${session.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ gym_day_num: nextDay })
@@ -372,9 +401,12 @@ function App() {
       if (res.ok) {
         const updated = await res.json();
         setSession(updated);
+      } else {
+        setSession(originalSession);
       }
     } catch (err) {
       console.error("Error updating gym day count:", err);
+      setSession(originalSession);
     }
   };
 
@@ -382,9 +414,14 @@ function App() {
   const handleDecrementGymDay = async (e) => {
     e.stopPropagation();
     if (!session) return;
+    const originalSession = { ...session };
     const prevDay = Math.max(1, (session.gym_day_num || 1) - 1);
+    
+    // Optimistic Update
+    setSession({ ...session, gym_day_num: prevDay });
+
     try {
-      const res = await fetch(`${API_BASE}/workout/session/${session.id}`, {
+      const res = await apiFetch(`${API_BASE}/workout/session/${session.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ gym_day_num: prevDay })
@@ -392,9 +429,12 @@ function App() {
       if (res.ok) {
         const updated = await res.json();
         setSession(updated);
+      } else {
+        setSession(originalSession);
       }
     } catch (err) {
       console.error("Error updating gym day count:", err);
+      setSession(originalSession);
     }
   };
 
@@ -467,14 +507,28 @@ function App() {
 
   return (
     <div className="app-container">
-      {/* Mock status bar */}
-      <div className="status-bar">
-        <div>07:30 AM</div>
-        <div className="icons">
-          <svg className="icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/></svg>
-          <svg className="icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c3.9 3.89 10.23 3.89 14.12 0l1.38-1.79C21.08 16.07 21.8 14.12 21.8 12c0-4.97-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+      {/* Network Error Banner */}
+      {networkError && (
+        <div className="network-error-banner">
+          <div className="network-error-content">
+            <span className="network-error-icon">⚠️</span>
+            <div className="network-error-text">
+              <strong>Server Unreachable</strong>
+              <span>Is Flask server running on port 5000?</span>
+            </div>
+          </div>
+          <button className="network-error-retry" onClick={() => {
+            if (currentUser) {
+              fetchActiveSession();
+              fetchUserRoutines();
+            } else {
+              apiFetch(`${API_BASE}/workout/active?user_id=0`).catch(() => {});
+            }
+          }}>
+            Retry
+          </button>
         </div>
-      </div>
+      )}
 
       <div className="screen-content">
         {screen === 'register' && (

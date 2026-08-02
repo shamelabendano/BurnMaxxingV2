@@ -90,6 +90,74 @@ body {
   fill: currentColor;
 }
 
+/* Network Error Banner */
+.network-error-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #ff5656, #c0392b);
+  color: #ffffff;
+  padding: 10px 16px;
+  margin: 8px 16px 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(255, 86, 86, 0.2);
+  z-index: 100;
+  animation: slideDown 0.3s ease-out;
+}
+
+.network-error-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.network-error-icon {
+  font-size: 18px;
+}
+
+.network-error-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.network-error-text strong {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.network-error-text span {
+  font-size: 10px;
+  opacity: 0.9;
+}
+
+.network-error-retry {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.network-error-retry:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 /* Scrollable screen content area */
 .screen-content {
   flex: 1;

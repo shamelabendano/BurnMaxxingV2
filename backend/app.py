@@ -319,6 +319,17 @@ def reset_workout():
 
     return jsonify({"message": "Active session cleared successfully"})
 
+@app.errorhandler(Exception)
+def handle_exception(e):
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    import traceback
+    return jsonify({
+        "error": str(e),
+        "traceback": traceback.format_exc()
+    }), 500
+
 if __name__ == '__main__':
     # Make sure local DB starts only if database URI points to local database
     if "localhost:5433" in app.config['SQLALCHEMY_DATABASE_URI']:
